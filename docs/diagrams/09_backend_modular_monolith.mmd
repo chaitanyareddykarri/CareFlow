@@ -1,0 +1,50 @@
+flowchart TB
+    subgraph APIHost["CareFlow.Api (ASP.NET Core .NET 10 Host)"]
+        AUTH["OIDC Auth + RLS Transaction Interceptor + RFC 9457 Errors"]
+        HUBS["SignalR Real-Time Hubs"]
+        JOBS["Hangfire Scheduler (hangfire schema)"]
+    end
+
+    subgraph CoreModules["Core Operational Modules"]
+        M_IAM["IdentityAccess"]
+        M_ORG["Organisation"]
+        M_HOSP["Hospital"]
+        M_DEPT["DepartmentService"]
+        M_STAFF["Staff"]
+        M_PAT["PatientEncounter"]
+        M_RES["BedResource"]
+    end
+
+    subgraph IntelModules["Intelligence & Planning Modules"]
+        M_DEM["Demand"]
+        M_CAP["CapacityPlanning"]
+        M_FC["Forecasting"]
+        M_AL["Alerting"]
+        M_REC["Recommendation"]
+    end
+
+    subgraph NetModules["Network, Emergency & Governance Modules"]
+        M_COORD["HospitalCoordination"]
+        M_REF["ReferralTransfer"]
+        M_AMB["Ambulance"]
+        M_REG["RegionalIntelligence"]
+        M_INT["Integration"]
+        M_AUD["AuditGovernance"]
+    end
+
+    subgraph SharedInfra["Shared Infrastructure & External Boundaries"]
+        EF["EF Core 10 + Dapper + PG 18\n(11 App Schemas + hangfire, careflow_app RLS)"]
+        PY["Python FastAPI Client\n(/internal/v1/* + Correlation ID)"]
+        BUS["In-Process Domain Events / RabbitMQ"]
+    end
+
+    APIHost --> CoreModules
+    APIHost --> IntelModules
+    APIHost --> NetModules
+    CoreModules --> EF
+    IntelModules --> EF
+    NetModules --> EF
+    M_FC --> PY
+    IntelModules --> BUS
+    NetModules --> BUS
+    M_AUD -.->|"Hash-Chained Audit Interceptor"| EF

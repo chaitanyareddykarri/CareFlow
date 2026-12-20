@@ -1,0 +1,20 @@
+# CareFlow Documentation Revision Change Log
+
+**Current Revision:** `1.0.2`  
+**Status:** `Revision 1.0.2 — Pending Independent Verification`  
+**Date:** `2026-12-18`  
+**Authoritative Package Location:** `D:\careflow\docs\`  
+
+---
+
+## Revision 1.0.2 Targeted In-Place Corrections (Closing `BLK-01` through `BLK-06` + Section 10)
+
+| ID | Category | Files Modified In Place | Summary of Corrections Applied |
+| :--- | :--- | :--- | :--- |
+| **BLK-01** | Referral & Transfer Lifecycle | `DOC-01`, `DOC-03`, `DOC-04`, `DOC-05`, `DOC-09`, `DOC-12`, `08`, `17` | Separated 9 distinct operations: `POST /api/v1/coordination/referrals/{id}/respond` (Accept) records receiving commitment + bed reservation (`Available -> Reserved`) WITHOUT inserting `transfer_records`; `POST /api/v1/coordination/transfers` creates `transfer_records` (`Initiated`); `POST .../depart` (`InTransit`), `POST .../cancel` (`Reserved -> Available`), `POST .../handover` (`Reserved -> Occupied`). Added composite FKs (`transfer_records -> referral_requests` & `resources.beds`), `WHERE status='Available'` guard, and `release_reserved_bed_on_cancel` helper. |
+| **BLK-02** | PostgreSQL RLS & Job Contexts | `DOC-03`, `DOC-04`, `DOC-06`, `DOC-09`, `02`, `04`, `05`, `06`, `11`, `12` | Added `AuthBootstrap` policy (`app.current_oidc_subject`) for pre-tenant `iam` lookup; defined 4 scoped Hangfire job contexts (`Hospital`, `RegionalAggregation`, `SystemSweep`, `AiModelSync`); updated AI views (`demand.v_daily_demand`, `org.v_hospital_topology`, `org.v_latest_readiness`) to `WITH (security_invoker = true, security_barrier = true)` + column grants; added `HospitalDiscovery` RLS for `HOSPITAL_COORDINATOR`/`PMO`. |
+| **BLK-03** | Audit Hash-Chain Concurrency | `DOC-03`, `DOC-04`, `DOC-09`, `15`, `17` | Added per-hospital (`+ 'PLATFORM'`) `chain_partition_id`, `chain_seq`, `pg_advisory_xact_lock(hashtextextended(...))` via `acquire_chain_head()` (`SECURITY DEFINER`), deterministic `CAREFLOW_GENESIS_V1`, fixed lock order (`admin_decisions` -> `audit_logs`), RFC 8785 JCS + `yyyy-MM-ddTHH:mm:ss.ffffffZ` canonical input, HMAC rotation, and S3 Object Lock manifest verification. |
+| **BLK-04** | Database Constraints & Diagram 08 | `DOC-03`, `08` | Added missing `CHECK` constraints (`beds.status`, `shortage_alerts`, `equipment_items`, `demand_records >= 0`, `encounters.admitted_at_utc >= arrived_at_utc`, etc.), `bed_occupancy_logs.changed_by` FK + `actor_type`, `audit_logs` system-actor rule, `WHERE is_deleted = false` partial unique indexes, and Diagram `08` missing hospital/actor FKs & corrected cardinalities. |
+| **BLK-05** | Next.js BFF & SignalR Auth | `DOC-02`, `DOC-04`, `DOC-05`, `DOC-08`, `DOC-10`, `02`, `05`, `12` | Routed browser SignalR token requests through Next.js BFF `GET /api/auth/signalr-token` -> `INTERNAL_API_URL/api/v1/auth/signalr-token` (60s memory-only token); removed arbitrary custom WS headers in favor of `?access_token=` on `/hubs/*` + server-validated `JoinHospitalGroup(hospitalId)`; documented reconnect, token renewal & disconnect handling. |
+| **BLK-06** | Path Drift & Approval Status | All 12 `.docx` + all 7 `.md` reports | Corrected all references from non-existent `D:\careflow\docs_revision_1_0_1\` to `D:\careflow\docs\`; fixed `DOC-01 Table 3` & `DOC-05 Table 3` citations; set status to `Revision 1.0.2 — Pending Independent Verification`. |
+| **SEC-10** | Android/Keycloak, DPDP, Pinning & Role Matrix | `DOC-01`, `DOC-03`, `DOC-04`, `DOC-05`, `DOC-07`, `DOC-09`, `DOC-10`, `DOC-11`, `04`, `05`, `06`, `18`, `19` | Standardized `adb reverse tcp:8080 & tcp:80` for single issuer `http://localhost:8080/realms/careflow`; specified per-patient KMS-wrapped DEKs (`patient_dek_wrapped`) + multi-table/S3 DPDP scrubbing + `legal_hold_until_utc`; pinned verified tags (`nginx:1.30.9-alpine`, `aspnet:10.0.16-noble`, `python:3.12.16-slim-bookworm`, `node:24.24.0-alpine`); documented MinIO archived status (`OI-01`); added explicit 12-Role-to-Permission Matrix (`DOC-04 Table 5`); removed unused ML citation from `DOC-07`/`DOC-08`. |

@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant CAP as CapacityPlanning Module
+    participant AL as Alerting & Recommendation
+    participant AI as Python FastAPI Service
+    participant DB as PostgreSQL 18
+    participant RT as SignalR + FCM
+    participant ADM as Hospital Administrator (Web)
+
+    CAP->>AL: 1. Detect Projected Bed / Staff / OPD Gap
+    AL->>DB: 2. Create ShortageAlert + Draft AI Recommendation (#29)
+    AL->>RT: 3. Post-Commit SignalR Broadcast & FCM Push
+    ADM->>AL: 4. POST /api/v1/hospitals/{hospitalId}/what-if/analyze (#31)
+    AL->>AI: 5. POST /internal/v1/what-if/evaluate (X-Correlation-Id + X-Internal-Service-Token)
+    AI-->>AL: 6. Deterministic What-If Outcome Comparison
+    Note over ADM,AL: Human-in-the-Loop Gate: AI never auto-executes staffing or patient redirection
+    alt Administrator Approves Recommendation
+        ADM->>AL: 7a. POST /api/v1/hospitals/{hospitalId}/recommendations/{recId}/decide (Approve + Rationale)
+        AL->>DB: 8a. Serialized Tx (pg_advisory_xact_lock): AdminDecision + Hash-Chained AuditLog (#81, #82)
+    else Administrator Rejects or Defers
+        ADM->>AL: 7b. POST /api/v1/hospitals/{hospitalId}/recommendations/{recId}/decide (Reject + Rationale)
+        AL->>DB: 8b. Serialized Tx (pg_advisory_xact_lock): AdminDecision + Hash-Chained AuditLog (#81, #82)
+    end

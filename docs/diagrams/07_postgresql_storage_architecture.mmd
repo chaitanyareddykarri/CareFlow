@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph PG18["PostgreSQL 18 Primary Database: careflow (11 Application Schemas + 1 Hangfire Schema = 12 Total)"]
+        S_IAM["Schema: iam (5 tables)\nusers, roles, permissions,\nrole_permissions, user_role_assignments"]
+        S_ORG["Schema: org (5 tables)\norganisations, hospitals, departments,\nhospital_services, readiness_snapshots"]
+        S_WF["Schema: workforce (3 tables)\nstaff_members, staff_schedules,\nstaff_availability_logs"]
+        S_CLIN["Schema: clinical_ops (2 tables - Strict PII)\npatients, encounters"]
+        S_RES["Schema: resources (4 tables)\nbed_categories, beds,\nbed_occupancy_logs, equipment_items"]
+        S_DEM["Schema: demand (3 tables)\nailment_categories, demand_records,\ncapacity_gaps"]
+        S_AI["Schema: ai (7 tables)\nmodel_versions, forecast_runs, forecast_results,\nshortage_alerts, recommendations,\nadmin_decisions, what_if_scenarios"]
+        S_COORD["Schema: coordination (2 tables)\nreferral_requests, transfer_records"]
+        S_EMG["Schema: emergency (4 tables)\nambulances, ambulance_gps_logs,\ndispatch_records, handover_records"]
+        S_REG["Schema: regional (2 tables)\nregions, regional_snapshots"]
+        S_GOV["Schema: governance (4 tables)\nintegration_configs, sync_jobs,\naudit_logs, consent_records"]
+        S_HF["Schema: hangfire (Vendor-Managed)\njob, state, set, hash, list, server, lock\n(Entity UUIDs Only - Zero PHI)"]
+    end
+
+    REDIS[("Redis 7.4 (Non-Authoritative)\nHot Capacity Cache, Rate Limits,\nSignalR Backplane")]
+    S3[("Amazon S3 / MinIO\nExports, Handover Docs, ML Artifacts,\nWORM S3 Object Lock Audit Archive")]
+
+    S_RES -.->|"TTL Cached Snapshots"| REDIS
+    S_AI -.->|"Serialized Model Binaries"| S3
+    S_EMG -.->|"Handover Attachments"| S3
+    S_GOV -.->|"Tamper-Evident Log Shipping"| S3

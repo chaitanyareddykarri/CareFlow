@@ -1,0 +1,12 @@
+flowchart LR
+    CLIENTS["Web & Mobile Clients"] -->|"1. REST Command (e.g. Bed Update)"| API["ASP.NET Core API"]
+    API -->|"2. ACID Commit (IExecutionStrategy + RLS)"| PG[("PostgreSQL 18")]
+    API -->|"3. Post-Commit Cache Refresh"| REDIS[("Redis 7.4")]
+    API -->|"4. Post-Commit Live Delta"| SR["SignalR Hub\n(Redis Backplane)"]
+    SR -->|"5. Push UI Update"| CLIENTS
+
+    HF["Hangfire Recurring Jobs\n(hangfire schema - UUIDs Only, Zero PHI)"] -->|"Scheduled / Retried"| API
+    API -->|"6. Post-Commit Domain Event"| BUS["In-Process Event / RabbitMQ"]
+    BUS -->|"7. Persist Alert"| PG
+    BUS -->|"8. Mobile Push"| FCM["Firebase Cloud Messaging"]
+    BUS -->|"9. Partner Callback"| WH["Signed Outbound Webhooks\n(SSRF-Validated + Retry)"]

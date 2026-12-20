@@ -1,0 +1,8 @@
+flowchart TD
+    REQ["Coordinator Initiates Hospital Search\n(Required Dept, Specialty, Beds, Max Distance)"] --> DISC["1. Nearby Hospital Discovery\n(Haversine / Bounding-Box Distance Filter)"]
+    DISC --> CAP["2. Capability & Dept Filter\n(Verified Registry Capabilities Only)"]
+    CAP --> FRESH{"3. Readiness Freshness Check\n(Is Snapshot Within TTL?)"}
+    FRESH -->|"Stale or Unverified"| FLAG["Flag as Stale/Unverified\n(Excluded from Auto-Rank Top Tier;\nRequires Direct Verification)"]
+    FRESH -->|"Fresh (Available / Constrained)"| SCORE["4. Multi-Criteria Ranking\n(Available Beds, Specialist Coverage,\nEquipment Readiness, Travel Distance)"]
+    SCORE --> COMP["5. Side-by-Side Hospital Comparison\n(Presented to Human Coordinator)"]
+    FLAG --> COMP

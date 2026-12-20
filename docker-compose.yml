@@ -1,0 +1,38 @@
+name: careflow
+
+services:
+  postgres:
+    image: postgres:18.7-bookworm
+    container_name: careflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-careflow}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      CAREFLOW_MIGRATOR_PASSWORD: ${CAREFLOW_MIGRATOR_PASSWORD:?Set CAREFLOW_MIGRATOR_PASSWORD in .env}
+      CAREFLOW_APP_PASSWORD: ${CAREFLOW_APP_PASSWORD:?Set CAREFLOW_APP_PASSWORD in .env}
+      CAREFLOW_AI_READONLY_PASSWORD: ${CAREFLOW_AI_READONLY_PASSWORD:?Set CAREFLOW_AI_READONLY_PASSWORD in .env}
+    ports:
+      # Bind strictly to loopback so local development PostgreSQL is never exposed on LAN/Wi-Fi interfaces
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 official image requires mounting /var/lib/postgresql (NOT /var/lib/postgresql/data)
+      - careflow_pgdata:/var/lib/postgresql
+      - ./database/bootstrap:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-careflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - careflow-net
+
+volumes:
+  careflow_pgdata:
+    name: careflow_pgdata
+
+networks:
+  careflow-net:
+    name: careflow-net
+    driver: bridge

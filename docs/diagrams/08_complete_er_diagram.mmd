@@ -1,0 +1,95 @@
+erDiagram
+    ORGANISATION ||--o{ HOSPITAL : owns
+    REGION ||--o{ HOSPITAL : contains
+    HOSPITAL ||--o{ DEPARTMENT : has
+    HOSPITAL ||--o{ HOSPITAL_SERVICE : offers
+    DEPARTMENT ||--o{ HOSPITAL_SERVICE : provides
+    HOSPITAL ||--o{ READINESS_SNAPSHOT : timestamps
+    USER ||--o{ READINESS_SNAPSHOT : updates
+
+    USER ||--o{ USER_ROLE_ASSIGNMENT : holds
+    ROLE ||--o{ USER_ROLE_ASSIGNMENT : grants
+    HOSPITAL ||--o{ USER_ROLE_ASSIGNMENT : scopes
+    DEPARTMENT ||--o{ USER_ROLE_ASSIGNMENT : narrows
+    REGION ||--o{ USER_ROLE_ASSIGNMENT : aggregates
+    ROLE ||--o{ ROLE_PERMISSION : includes
+    PERMISSION ||--o{ ROLE_PERMISSION : defines
+
+    HOSPITAL ||--o{ STAFF_MEMBER : employs
+    DEPARTMENT ||--o{ STAFF_MEMBER : assigns
+    USER ||--o{ STAFF_MEMBER : links_to
+    STAFF_MEMBER ||--o{ STAFF_SCHEDULE : scheduled_in
+    HOSPITAL ||--o{ STAFF_SCHEDULE : plans
+    DEPARTMENT ||--o{ STAFF_SCHEDULE : staffs
+    STAFF_MEMBER ||--o{ STAFF_AVAILABILITY_LOG : logs
+    HOSPITAL ||--o{ STAFF_AVAILABILITY_LOG : tracks
+
+    HOSPITAL ||--o{ PATIENT : registers
+    PATIENT ||--o{ ENCOUNTER : undergoes
+    HOSPITAL ||--o{ ENCOUNTER : treats
+    DEPARTMENT ||--o{ ENCOUNTER : handles
+    AILMENT_CATEGORY ||--o{ ENCOUNTER : classifies
+
+    BED_CATEGORY ||--o{ BED : categorizes
+    HOSPITAL ||--o{ BED : operates
+    DEPARTMENT ||--o{ BED : manages
+    BED ||--o{ BED_OCCUPANCY_LOG : tracks
+    HOSPITAL ||--o{ BED_OCCUPANCY_LOG : audits
+    ENCOUNTER ||--o{ BED_OCCUPANCY_LOG : occupies
+    USER ||--o{ BED_OCCUPANCY_LOG : changes
+    HOSPITAL ||--o{ EQUIPMENT_ITEM : owns
+    DEPARTMENT ||--o{ EQUIPMENT_ITEM : equips
+
+    HOSPITAL ||--o{ DEMAND_RECORD : records
+    DEPARTMENT ||--o{ DEMAND_RECORD : buckets
+    AILMENT_CATEGORY ||--o{ DEMAND_RECORD : groups
+
+    MODEL_VERSION ||--o{ FORECAST_RUN : executes
+    HOSPITAL ||--o{ FORECAST_RUN : runs
+    FORECAST_RUN ||--o{ FORECAST_RESULT : produces
+    HOSPITAL ||--o{ FORECAST_RESULT : targets
+    DEPARTMENT ||--o{ FORECAST_RESULT : forecasts
+    AILMENT_CATEGORY ||--o{ FORECAST_RESULT : segments
+    FORECAST_RUN ||--o{ CAPACITY_GAP : evaluates
+    HOSPITAL ||--o{ CAPACITY_GAP : measures
+    DEPARTMENT ||--o{ CAPACITY_GAP : isolates
+
+    HOSPITAL ||--o{ SHORTAGE_ALERT : raises
+    DEPARTMENT ||--o{ SHORTAGE_ALERT : scopes
+    FORECAST_RUN ||--o{ SHORTAGE_ALERT : triggers
+    HOSPITAL ||--o{ RECOMMENDATION : receives
+    SHORTAGE_ALERT ||--o{ RECOMMENDATION : prompts
+    RECOMMENDATION ||--o{ ADMIN_DECISION : records
+    HOSPITAL ||--o{ ADMIN_DECISION : scopes
+    USER ||--o{ ADMIN_DECISION : decides
+    HOSPITAL ||--o{ WHAT_IF_SCENARIO : simulates
+    USER ||--o{ WHAT_IF_SCENARIO : authors
+
+    HOSPITAL ||--o{ REFERRAL_REQUEST : sends_or_receives
+    ENCOUNTER ||--o{ REFERRAL_REQUEST : refers
+    BED ||--o{ REFERRAL_REQUEST : reserves_receiving_bed
+    USER ||--o{ REFERRAL_REQUEST : confirms
+    REFERRAL_REQUEST ||--o| TRANSFER_RECORD : fulfills
+    HOSPITAL ||--o{ TRANSFER_RECORD : participates_in
+    BED ||--o{ TRANSFER_RECORD : uses_reserved_bed
+    USER ||--o{ TRANSFER_RECORD : initiates
+
+    HOSPITAL ||--o{ AMBULANCE : stations
+    AMBULANCE ||--o{ DISPATCH_RECORD : executes
+    HOSPITAL ||--o{ DISPATCH_RECORD : sends_or_receives
+    TRANSFER_RECORD ||--o{ DISPATCH_RECORD : dispatches
+    USER ||--o{ DISPATCH_RECORD : authorizes
+    AMBULANCE ||--o{ AMBULANCE_GPS_LOG : emits
+    DISPATCH_RECORD ||--o{ AMBULANCE_GPS_LOG : bounds
+    DISPATCH_RECORD ||--o| HANDOVER_RECORD : completes
+    HOSPITAL ||--o{ HANDOVER_RECORD : receives
+    USER ||--o{ HANDOVER_RECORD : signs
+
+    REGION ||--o{ REGIONAL_SNAPSHOT : summarizes
+    HOSPITAL ||--o{ INTEGRATION_CONFIG : configures
+    INTEGRATION_CONFIG ||--o{ SYNC_JOB : executes
+    HOSPITAL ||--o{ SYNC_JOB : validates
+    HOSPITAL ||--o{ AUDIT_LOG : scopes
+    USER ||--o{ AUDIT_LOG : triggers
+    HOSPITAL ||--o{ CONSENT_RECORD : governs
+    PATIENT ||--o{ CONSENT_RECORD : authorizes

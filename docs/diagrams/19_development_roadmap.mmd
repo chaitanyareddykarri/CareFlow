@@ -1,0 +1,20 @@
+flowchart LR
+    P1["Phase 1: Core Platform\nOIDC/RBAC, PG 18 RLS Schema,\nHospital/Dept/Staff/Bed/Demand APIs,\nCore Governance (#76,#77,#79,#81)"]
+    P2["Phase 2: AI Forecasting\nFastAPI + MLflow,\nDemand/Bed/Staff Forecasts,\nChronological Validation"]
+    P3["Phase 3: Web Dashboard\nNext.js BFF, Admin & Kiosk Mode,\nForecast Charts, Capacity, Alerts,\nApprovals & What-If (#31)"]
+    P4["Phase 4: Mobile App\nReact Native (Expo Dev Build),\nBed/Staff Updates, FCM Alerts,\nEmergency & Ambulance UI Prep (Fleet-Gated)"]
+    P5["Phase 5: Multi-Hospital Network\nNearby Discovery (OSM/Leaflet),\nMatching, Referrals & Confirmed\nTransfers, Regional Overview"]
+    P6["Phase 6: Optional Desktop\n.NET Worker HIS Agent (FHIR/HL7)\n& Optional Tauri Dispatch Shell"]
+    P7["Phase 7: Advanced Intelligence\nAnomaly Detection, Optimization,\nDigital Twin (#72), Process Mining,\nRegional Heatmaps"]
+
+    P1 --> P2
+    P1 --> P4
+    P2 --> P3
+    P3 --> P5
+    P4 --> P5
+    P1 --> P6
+    P3 --> P6
+    P4 --> P6
+    P5 --> P6
+    P5 --> P7
+    P2 --> P7
