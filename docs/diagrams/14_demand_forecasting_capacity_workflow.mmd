@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant HIS as Staff Input / CSV / Authorized HIS
+    participant API as ASP.NET Core Demand & Forecasting
+    participant DB as PostgreSQL 18 (careflow_app + RLS)
+    participant HF as Hangfire Scheduler
+    participant AI as Python FastAPI Service
+    participant CAP as CapacityPlanning Module
+
+    HIS->>API: 1. POST /api/v1/hospitals/{hospitalId}/demand/ingest
+    API->>API: 2. Run Data Validation & Quality Checks (#79)
+    API->>DB: 3. Upsert Validated Demand (NULLS NOT DISTINCT)
+    HF->>API: 4. Trigger Scheduled / On-Demand Forecast Run
+    API->>AI: 5. POST /internal/v1/forecasts/run (X-Correlation-Id + Service Token)
+    AI-->>API: 6. Forecast Series + p10/p90 Bounds + ModelVersion
+    API->>DB: 7. Store ForecastRun & ForecastResults
+    API->>CAP: 8. Compare Forecast Demand vs. Available Capacity
+    CAP->>DB: 9. Persist CapacityGap Records

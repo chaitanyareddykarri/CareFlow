@@ -1,0 +1,30 @@
+flowchart LR
+    subgraph Users["CareFlow Authorized Users"]
+        U1["Hospital Admins & Dept Heads"]
+        U2["Doctors, Nurses & Field Staff"]
+        U3["Hospital Coordinators & Dispatchers"]
+        U4["Ambulance Teams"]
+        U5["Regional Authorities & Analysts"]
+    end
+
+    CF["CareFlow Platform\n(Web, Mobile, Optional Kiosk/Agent,\nASP.NET Core API, Python AI/ML)"]
+
+    subgraph External["External Systems & Services"]
+        IDP["OIDC Identity Provider\n(Keycloak Dev / Entra ID / Auth0)"]
+        HIS["Hospital Information Systems\n(FHIR R4 / HL7 v2 / REST - Phase 6+)"]
+        MAP["Mapping & Tile Services\n(OSM + Leaflet / Mapbox / Google)"]
+        FCM["Firebase Cloud Messaging\n(Mobile Push Notifications)"]
+        S3["Object Storage\n(Amazon S3 / MinIO Dev)"]
+    end
+
+    U1 -->|"HTTPS Web / Kiosk"| CF
+    U2 -->|"HTTPS / SignalR Mobile"| CF
+    U3 -->|"HTTPS / SignalR Web & Mobile"| CF
+    U4 -->|"Mobile App & GPS Telemetry"| CF
+    U5 -->|"Aggregated Analytics Web"| CF
+
+    CF <-->|"OAuth 2.0 / OIDC Tokens"| IDP
+    CF <-->|"Authorized Sync (Optional/Verified)"| HIS
+    CF -->|"Maps & Geocoding Adapter"| MAP
+    CF -->|"Push Alerts"| FCM
+    CF <-->|"Reports, Handovers & ML Artifacts"| S3

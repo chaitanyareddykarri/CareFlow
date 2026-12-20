@@ -1,0 +1,7 @@
+@CareFlow.Api_HostAddress = http://localhost:5000
+
+### Health check endpoint (verifies CareFlow PostgreSQL 18 connectivity via careflow_app)
+GET {{CareFlow.Api_HostAddress}}/health
+Accept: application/json
+
+###

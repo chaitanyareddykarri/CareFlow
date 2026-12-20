@@ -1,0 +1,41 @@
+flowchart TB
+    subgraph Presentation["Presentation Layer"]
+        W_UI["Web UI Modules\nForecasts, Capacity, Alerts,\nCoordination, Regional, Audit"]
+        M_UI["Mobile UI Modules\nOps Status, Quick Bed/Staff Update,\nEmergency & Ambulance"]
+    end
+
+    subgraph Backend["ASP.NET Core Modular Monolith (.NET 10 LTS)"]
+        MW["Middleware Pipeline\nOIDC Auth, RLS Tenant Context,\nRFC 9457 Errors, OpenTelemetry"]
+        MOD_CORE["Core Domain Modules\nIAM, Org, Hospital, Dept,\nStaff, Patient, BedResource"]
+        MOD_INT["Intelligence & Planning Modules\nDemand, CapacityPlanning,\nForecasting, Alerting, Recommendation"]
+        MOD_NET["Coordination & Governance Modules\nCoordination, ReferralTransfer,\nAmbulance, Regional, Integration, Audit"]
+        RT_JOBS["SignalR Hubs + Hangfire Jobs\n(hangfire schema)"]
+    end
+
+    subgraph AISvc["Python FastAPI AI/ML Service"]
+        AI_API["FastAPI Inference Router\n/internal/v1/forecasts/run\n/internal/v1/what-if/evaluate"]
+        AI_PIPE["Feature Pipeline & Chronological Validation"]
+        AI_MOD["Models: Baselines, Statsmodels,\nXGBoost, LightGBM + MLflow"]
+    end
+
+    subgraph Persistence["Persistence & Infrastructure"]
+        PG[("PostgreSQL 18\n(11 App Schemas + hangfire)")]
+        RED[("Redis 7.4")]
+        S3[("Amazon S3 / MinIO")]
+    end
+
+    W_UI --> MW
+    M_UI --> MW
+    MW --> MOD_CORE
+    MW --> MOD_INT
+    MW --> MOD_NET
+    MOD_INT <--> RT_JOBS
+    MOD_NET <--> RT_JOBS
+    MOD_INT <-->|"Authenticated Internal HTTP"| AI_API
+    AI_API --> AI_PIPE --> AI_MOD
+    MOD_CORE --> PG
+    MOD_INT --> PG
+    MOD_NET --> PG
+    PG -->|"Read-Only De-identified Views\n(careflow_ai_readonly)"| AI_PIPE
+    RT_JOBS --> RED
+    AI_MOD --> S3

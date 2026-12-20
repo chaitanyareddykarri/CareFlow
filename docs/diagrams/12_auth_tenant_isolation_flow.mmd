@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant B as Browser / Mobile Client
+    participant BFF as Next.js BFF (Web Only)
+    participant IDP as OIDC IdP (Keycloak 26.8.3 Dev / Prod)
+    participant API as ASP.NET Core API
+    participant IAM as IdentityAccess Module
+    participant DB as PostgreSQL 18 (careflow_app + RLS)
+
+    B->>IDP: 1. Authorization Code + PKCE Login (Single Issuer)
+    IDP-->>BFF: 2. Tokens Stored in Encrypted HttpOnly Cookie (Mobile: Keychain)
+    B->>BFF: 3. Request via /api/proxy/* (or GET /api/auth/signalr-token)
+    BFF->>API: 4. Request + Bearer OIDC JWT + X-Hospital-Id + X-Correlation-Id
+    API->>IDP: 5. Fetch/Cache JWKS Public Keys (Internal MetadataAddress)
+    API->>API: 6. Validate JWT Signature, ValidIssuer, Audience & Expiry
+    API->>DB: 7. Begin AuthBootstrap Tx: set_config('app.tenant_scope','AuthBootstrap') + current_oidc_subject
+    IAM->>DB: 8. Resolve iam.users & active iam.user_role_assignments (Fail-Closed Elsewhere)
+    DB-->>IAM: 9. UserId & Permitted Hospital Memberships
+    alt Unauthorized Role, Missing Membership or Cross-Hospital Attempt
+        API-->>BFF: 403 Forbidden (RFC 9457) + Serialized AuditLog
+    else Authorized Hospital Context Established
+        API->>DB: 10. Begin Tenant Tx (IExecutionStrategy) -> set_config('app.current_hospital_id', ..., true)
+        DB-->>API: 11. Fail-Closed RLS Scoped Records (Auto-Cleared on Commit)
+        API-->>BFF: 12. 200 OK JSON (or 60s Scoped SignalR Token via BFF)
+    end

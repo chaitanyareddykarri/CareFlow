@@ -1,0 +1,28 @@
+flowchart LR
+    subgraph WindowsHost["Windows 11 Development Machine"]
+        IDE["IDE / Terminal\n(.NET 10 SDK Installed Locally)"]
+        DOTNET["ASP.NET Core Web API\nRunning Locally via dotnet run\nhttps://localhost:5001 / http://localhost:5000"]
+        NEXT["Next.js Web Dev Server & BFF\nhttp://localhost:3000"]
+        RN["React Native Dev Client / Android Emulator\nadb reverse tcp:5000 & tcp:8080 -> localhost"]
+        PY_LOC["Python FastAPI Inference (uvicorn)\nLocal venv or Docker Container (Port 8000)"]
+        PY_TR["Python AI Training Worker\nLocal venv CLI / Batch Job (Port N/A)"]
+    end
+
+    subgraph DockerDesktop["Docker Desktop (WSL 2 Engine)"]
+        PG["Container: careflow-postgres\nImage: postgres:18.7-bookworm\nMapped Port: 5432 -> 5432"]
+        VOL[("Named Volume: careflow_pgdata\nMounted at /var/lib/postgresql")]
+        RED["Container: careflow-redis\nImage: redis:7.4.12-alpine\nMapped Port: 6379 -> 6379"]
+        KC["Container: careflow-keycloak\nImage: quay.io/keycloak/keycloak:26.8.3\nMapped Port: 8080 -> 8080"]
+        S3_LOC["Container: careflow-s3 (Local S3: OI-01)\nSeaweedFS / Garage or Audited Digest\nMapped Ports: 9000 -> 9000, 9001 -> 9001"]
+    end
+
+    NEXT -->|"BFF -> REST + SignalR"| DOTNET
+    RN -->|"adb reverse -> localhost:5000 / 8080"| DOTNET
+    DOTNET -->|"Host=localhost;Port=5432;\nDatabase=careflow (careflow_app)"| PG
+    PG --- VOL
+    DOTNET -->|"localhost:6379"| RED
+    DOTNET -->|"localhost:8080 OIDC"| KC
+    DOTNET -->|"localhost:9000 S3 API"| S3_LOC
+    DOTNET -->|"http://localhost:8000/internal/v1/*"| PY_LOC
+    PG -->|"security_invoker Views (localhost:5432)"| PY_LOC
+    PG -->|"security_invoker Views (localhost:5432)"| PY_TR

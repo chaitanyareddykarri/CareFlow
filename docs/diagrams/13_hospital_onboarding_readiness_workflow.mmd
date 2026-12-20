@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Unverified: Hospital Registered (Registry Only)
+    Unverified --> Available: Authorized Staff Verifies Live Beds, Staff & Equipment
+    Unverified --> Unavailable: Facility Declares Not Operational
+    Available --> Constrained: Bed/Staff/Equipment Threshold Breached
+    Constrained --> Available: Capacity Restored & Re-verified
+    Available --> Unavailable: Critical Outage / Zero Capacity Declared
+    Constrained --> Unavailable: Escalated Closure / Diversion
+    Unavailable --> Constrained: Partial Restoration
+    Available --> Stale: Snapshot TTL Exceeded (No Update Within Window)
+    Constrained --> Stale: Snapshot TTL Exceeded
+    Stale --> Available: Fresh Timestamped Update Confirmed
+    Stale --> Constrained: Fresh Update Shows Constraint
+    Stale --> Unavailable: Fresh Update Declares Outage/Diversion

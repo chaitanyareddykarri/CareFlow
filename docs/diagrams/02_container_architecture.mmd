@@ -1,0 +1,43 @@
+flowchart TB
+    subgraph Clients["Client Surfaces (Shared Backend & Data Model)"]
+        WEB["Next.js Web App\n(TypeScript, Tailwind, shadcn/ui,\nBFF Session, Kiosk Mode)"]
+        MOB["React Native Mobile App\n(Expo Dev Build, TypeScript,\nReact Native Paper)"]
+        DESK["Optional Desktop / Agent\n(Phase 6: .NET Worker Service HIS Agent,\nOptional Tauri Dispatch Shell)"]
+    end
+
+    subgraph Edge["Ingress & Identity"]
+        PROXY["Nginx Reverse Proxy (Dev Config B) /\nAWS ALB + WAF (Prod)\n(/api/auth/* -> web; /api/v1 & /hubs -> api)"]
+        IDP["Keycloak 26.8.3 (Dev) / OIDC IdP (Prod)\n(OAuth 2.0 + OpenID Connect)"]
+    end
+
+    subgraph Core["Application & AI Runtime"]
+        API["ASP.NET Core Web API (.NET 10 LTS)\nModular Monolith: Business Rules,\nRBAC, SignalR, Hangfire, EF Core + Dapper"]
+        AI["Python + FastAPI AI Inference\n(POST /internal/v1/forecasts/run,\n/internal/v1/what-if/evaluate)"]
+        AI_TR["Python AI Training Worker\n(Isolated Batch / ECS RunTask, Port N/A)"]
+    end
+
+    subgraph Data["Data, Messaging & Storage"]
+        PG[("PostgreSQL 18 (18.7-bookworm)\n11 App Schemas + hangfire Schema\nRLS Enforced (careflow_app NOBYPASSRLS)")]
+        REDIS[("Redis 7.4.12\nCache, Capacity Snapshots,\nSignalR Backplane")]
+        RMQ["RabbitMQ 4.1.4\n(Async Events When Justified)"]
+        S3[("Amazon S3 (Prod) / Local S3 (Dev: OI-01)\nDocuments, Exports, ML Models,\nS3 Object Lock WORM Audit Archive")]
+    end
+
+    WEB -->|"HTTPS BFF + WSS SignalR (/hubs/*)"| PROXY
+    MOB -->|"HTTPS REST + WSS SignalR"| PROXY
+    DESK -->|"HTTPS REST / Sync API"| PROXY
+    WEB -.->|"OIDC BFF Login"| IDP
+    MOB -.->|"OIDC PKCE Login"| IDP
+
+    PROXY --> API
+    PROXY --> WEB
+    API <-->|"JWKS / Token Validation"| IDP
+    API <-->|"Internal HTTP/JSON + Service Token"| AI
+    API -->|"EF Core 10 & Dapper (careflow_app)"| PG
+    API -->|"Cache & Backplane"| REDIS
+    API -->|"Async Integration Events"| RMQ
+    API -->|"Presigned URLs / WORM Audit"| S3
+    PG -->|"security_invoker=true Views\n(careflow_ai_readonly)"| AI
+    PG -->|"security_invoker=true Views\n(careflow_ai_readonly)"| AI_TR
+    AI_TR -->|"Model Artifacts & Metrics"| S3
+    AI -->|"Load Versioned Models"| S3

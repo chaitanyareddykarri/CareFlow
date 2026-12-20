@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant SRC as Sending Hospital Coordinator
+    participant API as ReferralTransfer & Ambulance Modules
+    participant DB as PostgreSQL 18 (Dual-Tenant RLS)
+    participant RCV as Receiving Hospital Authorized Staff
+    participant AMB as Ambulance Team (Mobile)
+
+    SRC->>API: 1. POST /api/v1/coordination/referrals (Target Hospital + Summary)
+    API->>DB: 2. Tx1: Save Status = PendingConfirmation (Source != Target Check)
+    API-->>RCV: 3. Post-Commit SignalR + FCM Alert (UnderReview / Review Prompt)
+    Note over API,RCV: Safety Rule: Timeout or silence NEVER equals acceptance
+    alt Receiving Hospital Rejects or Timeout Expires
+        RCV->>API: 4a. POST .../referrals/{id}/respond (Reject + Reason)
+        API->>DB: 5a. Tx2a: Status = Rejected (or Hangfire SystemSweep -> Expired) + Hash-Chained AuditLog
+        API-->>SRC: 6a. Notify Coordinator to Select Alternate Hospital
+    else Receiving Hospital Explicitly Accepts & Reserves Bed
+        RCV->>API: 4b. POST .../referrals/{id}/respond (Accept + confirmedBedId + bedRowVersion)
+        API->>DB: 5b. Tx2b: Referral = AcceptedConfirmed + Bed Available->Reserved (xmin, NO transfer_records yet)
+        SRC->>API: 6b. POST /api/v1/coordination/transfers (Transfer Initiation, Idempotency-Key)
+        API->>DB: 7. Tx3: Insert transfer_records (Initiated, composite FK to Referral & Bed)
+        SRC->>API: 8. TBD (Phase 5-6): POST /api/v1/ambulance/dispatches (#56) & POST .../transfers/{id}/depart
+        API-->>AMB: 9. Dispatch Assignment & Receiving Route
+        AMB->>API: 10. POST .../dispatches/{id}/telemetry (#54) & .../pre-arrival (#57)
+        API-->>RCV: 11. Pre-Arrival ETA & Clinical Brief
+        AMB->>API: 12. POST .../dispatches/{id}/handover (#60)
+        API->>DB: 13. Tx4: Transfer=Completed, Dispatch=Completed, Bed Reserved->Occupied, Release Hold
+    end

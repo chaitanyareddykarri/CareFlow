@@ -1,0 +1,48 @@
+# Environment & Local Secrets
+.env
+.env.*
+!.env.example
+**/appsettings.Development.local.json
+**/appsettings.*.local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+
+# .NET Build, Tooling & Test Artifacts
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+.vs/
+.idea/
+.agents/
+TestResults/
+coverage/
+
+# Node / Mobile / Web (Later Stages)
+node_modules/
+.next/
+.expo/
+.turbo/
+dist/
+build/
+
+# Python AI/ML Service (Later Stages)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS, Editor & Backup Archives
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.swp
+*.swo
+careflow_*.zip

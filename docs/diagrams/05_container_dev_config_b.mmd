@@ -1,0 +1,39 @@
+flowchart TB
+    subgraph Host["Windows 11 Host / Browser / Mobile Emulator"]
+        BROWSER["Browser (http://localhost)\nAccesses Reverse Proxy & Keycloak Only"]
+        MOBILE["Android Emulator (adb reverse tcp:80 & tcp:8080)\nCalls http://localhost (API/Hubs) & http://localhost:8080 (OIDC)"]
+    end
+
+    subgraph ComposeNet["Docker Compose Network: careflow-net (Internal Service DNS)"]
+        RP["reverse-proxy (nginx:1.30.9-alpine)\nPublished Host Port: 80:80\n/ & /api/auth/* -> web; /api/v1 & /hubs -> api"]
+        WEB_C["careflow-web (node:24.24.0-alpine)\nNext.js SSR & BFF (Port 3000 internal)"]
+        API_C["careflow-api (aspnet:10.0.16-noble)\nASP.NET Core .NET 10 (Port 8080 internal)"]
+        AI_C["careflow-ai (python:3.12.16-slim-bookworm)\nPython FastAPI Inference (Port 8000 internal)"]
+        AI_TR_C["careflow-ai-trainer (compose profile: training)\nIsolated Batch Worker (Port N/A)"]
+        MLF_C["mlflow (ghcr.io/mlflow/mlflow:v3.12.1)\nPort 5000 internal"]
+        PG_C[("postgres (postgres:18.7-bookworm)\nPublished 5432:5432\nVolume: /var/lib/postgresql")]
+        RED_C[("redis (redis:7.4.12-alpine)\nPublished 6379:6379")]
+        KC_C["keycloak (quay.io/keycloak/keycloak:26.8.3)\nPublished 8080:8080 (KC_HOSTNAME=localhost)"]
+        S3_C[("local-s3 (OI-01: SeaweedFS/Garage or Audited Digest)\nPublished 9000:9000, 9001:9001")]
+        RMQ_C["rabbitmq (rabbitmq:4.1.4-management-alpine)\nOptional Async Events (5672/15672)"]
+    end
+
+    BROWSER -->|"http://localhost/ & /api/auth/* & /hubs/*"| RP
+    BROWSER -->|"http://localhost:8080 OIDC Login"| KC_C
+    MOBILE -->|"http://localhost/api/v1/* & /hubs/*"| RP
+    MOBILE -->|"http://localhost:8080 OIDC PKCE"| KC_C
+
+    RP -->|"http://careflow-web:3000"| WEB_C
+    RP -->|"http://careflow-api:8080 (/api/v1, /hubs)"| API_C
+    WEB_C -->|"BFF: http://careflow-api:8080"| API_C
+    API_C -->|"Host=postgres;Port=5432;\nDatabase=careflow (careflow_app)"| PG_C
+    API_C -->|"redis:6379"| RED_C
+    API_C -->|"http://careflow-ai:8000/internal/v1/*"| AI_C
+    API_C -->|"JWKS: http://keycloak:8080\nValidIssuer: http://localhost:8080"| KC_C
+    API_C -->|"http://local-s3:9000"| S3_C
+    API_C -.->|"amqp://rabbitmq:5672"| RMQ_C
+    AI_C -->|"http://mlflow:5000"| MLF_C
+    AI_C -->|"http://local-s3:9000"| S3_C
+    AI_TR_C -->|"http://mlflow:5000 & http://local-s3:9000"| MLF_C
+    PG_C -->|"security_invoker Views (postgres:5432)"| AI_C
+    PG_C -->|"security_invoker Views (postgres:5432)"| AI_TR_C

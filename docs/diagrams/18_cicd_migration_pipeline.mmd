@@ -1,0 +1,10 @@
+flowchart LR
+    PR["Pull Request\n(feature/* -> main)"] --> CI["GitHub Actions CI\n- dotnet build & test (xUnit + Testcontainers)\n- pytest AI unit & leakage tests\n- Next.js lint, typecheck & build\n- RN TypeScript, Jest & Detox tests"]
+    CI --> SEC["Security & Pinning Gates\n- CVE / Dependency scan\n- Secret scan & No :latest Check\n- Immutable Digest Image Build\n- EAS Build / Fastlane (AAB & IPA)"]
+    SEC --> STG_MIG["Automated Staging Pre-Deploy\nEF Core Idempotent Migration Bundle\nagainst Staging RDS PG 18"]
+    STG_MIG --> STG_DEPLOY["Staging Deploy\n(AWS ECS Fargate Staging + Mobile Staging)"]
+    STG_DEPLOY --> GATE["Manual Production Approval Gate"]
+    GATE --> BACK["Automated RDS Snapshot\nBefore Production Migration"]
+    BACK --> PROD_MIG["Run Production EF Core Migration\n(careflow_migrator Role)"]
+    PROD_MIG --> PROD_ECS["Rolling Deploy to AWS ECS Fargate\n(careflow-api, careflow-ai, careflow-web)"]
+    PROD_ECS --> VER["Health Checks & OpenTelemetry Smoke Verification"]

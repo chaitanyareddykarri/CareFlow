@@ -1,0 +1,16 @@
+flowchart LR
+    PG_IN[("PostgreSQL 18\nsecurity_invoker=true Views\n(careflow_ai_readonly)")] --> VAL["Data Validation\nSchema, Missingness & Leakage Checks\n(Preserve Genuine Disease Surges)"]
+    VAL --> FE["Feature Engineering (Pandas + NumPy)\nLags, Rolling Windows, Calendar,\nSeasonality & Sparse Routing"]
+    FE --> SPLIT["Chronological Split\nTrain -> Validation -> Holdout Test\n(Zero Random Shuffling)"]
+
+    SPLIT --> BASE["Baseline Models\nSeasonal Naive, Moving Avg,\nCroston/SBA (Sparse)"]
+    SPLIT --> STAT["Statsmodels\nSARIMA / ETS"]
+    SPLIT --> TREE["Scikit-learn, XGBoost,\nLightGBM (Non-Negative)"]
+
+    BASE --> EVAL["Chronological Evaluation\nMAE, Guarded WAPE & Bias\n(Zero-Denominator Safe)"]
+    STAT --> EVAL
+    TREE --> EVAL
+
+    EVAL --> MLF["MLflow Tracking & Registry\n(Isolated Training Worker: Port N/A)\nDataset Hash, Version & Rollback"]
+    MLF --> FAST["Stateless FastAPI Inference Service\nPOST /internal/v1/forecasts/run\nPOST /internal/v1/what-if/evaluate\nGET /health"]
+    FAST <-->|"Service Token + Correlation ID"| DOTNET["ASP.NET Core Backend\n(Sole Writer to ai.* & Alerts)"]

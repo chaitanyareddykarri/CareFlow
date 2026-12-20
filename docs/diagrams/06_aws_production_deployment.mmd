@@ -1,0 +1,53 @@
+flowchart TB
+    USERS["Web, Mobile & Authorized HIS Agents"] -->|"HTTPS / TLS 1.3"| CF["CloudFront / AWS WAF"]
+    CF --> ALB["Application Load Balancer\n(/, /api/auth/* -> web; /api/v1, /hubs -> api)"]
+
+    subgraph AWS["AWS Production VPC (Multi-AZ, No Kubernetes Initially)"]
+        subgraph PubSub["Public Subnets"]
+            NAT["NAT Gateway / Egress Security Controls"]
+        end
+        subgraph AppSub["Private Application Subnets (ECS Fargate)"]
+            ECS_WEB["ECS Service: careflow-web\n(Next.js BFF & Standalone SSR)"]
+            ECS_API["ECS Service: careflow-api\n(.NET 10.0.16 Monolith + Hangfire)"]
+            ECS_AI["ECS Service: careflow-ai\n(FastAPI Inference)"]
+            ECS_TRAIN["ECS RunTask: careflow-ai-trainer\n(Isolated Batch Training)"]
+            ECS_MLF["ECS Service: mlflow (v3.12.1)\n(Internal Model Registry)"]
+        end
+        subgraph DataSub["Private Data Subnets"]
+            RDS[("Amazon RDS for PostgreSQL 18\nMulti-AZ + PITR + SslMode=VerifyFull")]
+            EC[("Amazon ElastiCache for Redis\nSnapshots & SignalR Backplane")]
+        end
+    end
+
+    subgraph AWSManaged["AWS Managed Platform, Discovery & Security"]
+        CM["AWS Cloud Map / ECS Service Connect\n(Internal web->api, api->ai, ai->mlflow)"]
+        VPCE["VPC Endpoints (S3, ECR,\nSecrets Manager, CloudWatch)"]
+        S3[("Amazon S3 + KMS\nReports, ML Models &\nS3 Object Lock WORM Audit Archive")]
+        SM["AWS Secrets Manager & KMS\n(Per-Patient DEK Wrap / CMK / HMAC Rotation)"]
+        IDP["OIDC IdP\n(Entra ID / Auth0 / Managed Keycloak)"]
+        OBS["CloudWatch / OpenTelemetry\n+ Grafana + Sentry"]
+    end
+
+    ALB --> ECS_WEB
+    ALB --> ECS_API
+    ECS_WEB -->|"Internal BFF -> API via Cloud Map"| CM
+    ECS_API -->|"Internal API -> AI via Cloud Map"| CM
+    CM --> ECS_API
+    CM --> ECS_AI
+    CM --> ECS_MLF
+    ECS_AI --> CM
+    ECS_TRAIN --> CM
+    ECS_API --> RDS
+    ECS_API --> EC
+    ECS_API --> NAT
+    ECS_API --> VPCE
+    ECS_WEB --> VPCE
+    ECS_AI --> VPCE
+    ECS_TRAIN --> VPCE
+    ECS_MLF --> VPCE
+    VPCE --> S3
+    VPCE --> SM
+    VPCE --> OBS
+    RDS -->|"security_invoker Views (careflow_ai_readonly, sslmode=verify-full)"| ECS_AI
+    RDS -->|"security_invoker Views (careflow_ai_readonly, sslmode=verify-full)"| ECS_TRAIN
+    ECS_API -->|"JWKS Validation"| IDP
